@@ -1,0 +1,81 @@
+name: Compatibility report
+description: Tell us whether the kill switch works on your system, either way.
+title: "[compat] <distribution> <version>: works / does not work"
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Reports that it **works** are just as useful as failures.
+        To collect the details below, run:
+        ```bash
+        . /etc/os-release; echo "$PRETTY_NAME"; uname -r
+        systemctl --version | head -1; nft --version
+        echo "$XDG_CURRENT_DESKTOP / $XDG_SESSION_TYPE"
+        for s in ufw firewalld nftables iptables; do echo "$s: $(systemctl is-active $s 2>/dev/null)"; done
+        ```
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works (--check passes)
+        - Partly works (warnings or some parts fail)
+        - Does not work
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: System details
+      description: Output of the command above.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: firewall
+    attributes:
+      label: Firewall manager
+      multiple: true
+      options:
+        - None
+        - ufw
+        - firewalld
+        - nftables.service
+        - iptables.service
+        - Docker / Podman / Incus / LXD
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: desktop-install
+    attributes:
+      label: How Claude Desktop is installed
+      placeholder: e.g. distribution package, .deb, .rpm, AUR, Flatpak, AppImage, not installed
+  - type: input
+    id: code-install
+    attributes:
+      label: How Claude Code is installed
+      placeholder: e.g. native installer, npm, nvm, Homebrew, not installed
+  - type: input
+    id: proxy
+    attributes:
+      label: Proxy software and address type
+      placeholder: e.g. v2rayN mixed inbound on 127.0.0.1, Squid on another machine
+  - type: textarea
+    id: dry-run
+    attributes:
+      label: Output of --dry-run
+      description: bash claude-killswitch.sh --dry-run --no-color <proxy>
+      render: text
+  - type: textarea
+    id: check
+    attributes:
+      label: Output of --check (if installed)
+      description: bash claude-killswitch.sh --check --no-color. Remove the exit IP and location if you prefer.
+      render: text
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: What failed, what you changed, workarounds.

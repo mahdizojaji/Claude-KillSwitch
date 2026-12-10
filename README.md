@@ -49,8 +49,38 @@ the system theme, file pickers and global shortcuts through xdg-desktop-portal.
 | ⛔ The script stops without changing anything | No systemd (Alpine, Void, Devuan, Gentoo with OpenRC), cgroup v1 (Ubuntu 20.04, CentOS 7), kernels older than 5.13 (Debian 11) |
 | ⚠️ Not covered; the script warns | Claude Desktop installed as Flatpak, Snap or AppImage; Claude Code started by an IDE extension |
 
-It has been tested on Arch Linux with KDE Plasma. On another system, run
-`--dry-run` first and `--check` after installing.
+The table above is based on what the script needs. It is not a test result.
+
+### Tested on
+
+So far the script has been tested on **one setup only**:
+
+| Component | Version |
+|---|---|
+| Distribution | Arch Linux |
+| Kernel | 7.3.7-arch1-1 |
+| systemd | 262 |
+| nftables | 1.1.7 |
+| Desktop | KDE Plasma 6.8 on Wayland |
+| Claude Desktop | Arch package `claude-desktop` 18.57950.2 (`/usr/bin/claude-desktop`) |
+| Claude Code | 2.1.195, native installer (`~/.local/bin/claude`) |
+| Shell | zsh 5.9 (bash 5.3 present) |
+| DNS | systemd-resolved |
+| Other firewall rules | `iptables.service` (iptables-nft), Docker and Incus running; `nftables.service` disabled |
+| Proxy | v2rayN, mixed (HTTP and SOCKS) inbound on `127.0.0.1:10808` |
+
+**Not tested yet**, though it may well work:
+
+- other distributions: Debian, Ubuntu, Fedora, openSUSE and others
+- firewall managers: **ufw**, **firewalld**, or an enabled `nftables.service`
+- GNOME, other desktops, X11 sessions
+- other Claude Desktop packages, Claude Code installed with npm, nvm, Homebrew and so on
+- bash or fish as the login shell
+- proxies other than v2rayN, or a proxy on another machine
+
+On a setup that is not in the table, run `--dry-run` first and `--check` after
+installing. Please report the result, whether it works or not; see
+[Contributing](#contributing).
 
 ## Install
 
@@ -180,6 +210,20 @@ sudo bash claude-killswitch.sh --uninstall
   `systemctl --user status claude-anchor.service`, then run the installer again.
 - **Claude cannot connect**: make sure the proxy is running, then run
   `bash claude-killswitch.sh --check`.
+
+## Contributing
+
+The most useful help right now is **testing on other systems**. Each report
+moves a setup from "not tested" to "tested", or shows what needs fixing.
+
+1. Run `bash claude-killswitch.sh --dry-run --no-color <your-proxy>` and, if you
+   install it, `bash claude-killswitch.sh --check --no-color`.
+2. Open a [compatibility report](https://github.com/mahdizojaji/Claude-KillSwitch/issues/new?template=compatibility-report.yml)
+   with your distribution, versions, firewall manager and the output.
+   Reports that it **works** are welcome too.
+
+Bug fixes and support for more setups are welcome as pull requests. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for how to test a change.
 
 ## License
 

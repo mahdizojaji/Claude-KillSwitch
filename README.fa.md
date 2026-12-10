@@ -41,7 +41,36 @@
 | ⛔ اسکریپت بدون هیچ تغییری متوقف می‌شود | بدون systemd (Alpine، Void، Devuan، Gentoo با OpenRC)، cgroup v1 (Ubuntu 20.04، CentOS 7)، کرنل قدیمی‌تر از 5.13 (Debian 11) |
 | ⚠️ پوشش داده نمی‌شود و اسکریپت هشدار می‌دهد | Claude Desktop نصب‌شده با Flatpak یا Snap یا AppImage، و Claude Code که IDE اجرایش کند |
 
-اسکریپت روی Arch Linux با KDE Plasma تست شده است. روی سیستم‌های دیگر، اول `--dry-run` را اجرا کن و بعد از نصب `--check` را.
+این جدول بر اساس پیش‌نیازهای اسکریپت است، نه نتیجه‌ی تست.
+
+### سیستم‌هایی که تست شده
+
+تا الان اسکریپت **فقط روی یک سیستم** تست شده است:
+
+| بخش | نسخه |
+|---|---|
+| توزیع | Arch Linux |
+| کرنل | 7.3.7-arch1-1 |
+| systemd | 262 |
+| nftables | 1.1.7 |
+| دسکتاپ | KDE Plasma 6.8 روی Wayland |
+| Claude Desktop | بسته‌ی `claude-desktop` نسخه‌ی 18.57950.2 در Arch (`/usr/bin/claude-desktop`) |
+| Claude Code | نسخه‌ی 2.1.195، نصب با installer رسمی (`~/.local/bin/claude`) |
+| شل | zsh 5.9 (bash 5.3 هم نصب است) |
+| DNS | systemd-resolved |
+| قوانین فایروال دیگر | سرویس `iptables.service` (با iptables-nft)، Docker و Incus فعال، `nftables.service` غیرفعال |
+| پروکسی | v2rayN با پورت mixed (HTTP و SOCKS) روی `127.0.0.1:10808` |
+
+**هنوز تست نشده**، هرچند ممکن است کار کند:
+
+- توزیع‌های دیگر مثل Debian، Ubuntu، Fedora، openSUSE و بقیه
+- ابزارهای مدیریت فایروال مثل **ufw**، **firewalld** یا `nftables.service` فعال
+- دسکتاپ GNOME، دسکتاپ‌های دیگر و سشن X11
+- بسته‌های دیگر Claude Desktop، و Claude Code نصب‌شده با npm، nvm، Homebrew و غیره
+- شل bash یا fish به عنوان شل اصلی
+- پروکسی‌های غیر از v2rayN، یا پروکسی روی یک سیستم دیگر
+
+روی سیستمی که در جدول نیست، اول `--dry-run` را اجرا کن و بعد از نصب `--check` را. نتیجه را گزارش بده، چه کار کرد چه نکرد. بخش [مشارکت](#مشارکت) را ببین.
 
 ## نصب
 
@@ -128,6 +157,26 @@ sudo bash claude-killswitch.sh --uninstall
 - **خطای `this system cannot load the firewall rule`:** اگر تازه کرنل را آپدیت کرده‌ای، اول سیستم را ریبوت کن. در غیر این صورت نسخه‌ی کرنل (5.13 یا بالاتر) و nftables (1.0 یا بالاتر) را بررسی کن.
 - **پیام `The Claude kill switch is not active`:** وضعیت `systemctl status claude-killswitch.service` و `systemctl --user status claude-anchor.service` را ببین و بعد اسکریپت را دوباره اجرا کن.
 - **وصل نشدن Claude:** مطمئن شو پروکسی روشن است و بعد `bash claude-killswitch.sh --check` را اجرا کن.
+
+## مشارکت
+
+مفیدترین کمک در حال حاضر **تست روی سیستم‌های مختلف** است. هر گزارش یک سیستم را از لیست «تست نشده» به «تست شده» می‌برد، یا نشان می‌دهد چه چیزی باید درست شود.
+
+۱. این دستور را با پروکسی خودت اجرا کن:
+
+   ```bash
+   bash claude-killswitch.sh --dry-run --no-color http://127.0.0.1:10808
+   ```
+
+   اگر نصبش کردی، این را هم اجرا کن:
+
+   ```bash
+   bash claude-killswitch.sh --check --no-color
+   ```
+
+۲. یک [گزارش سازگاری](https://github.com/mahdizojaji/Claude-KillSwitch/issues/new?template=compatibility-report.yml) باز کن و توزیع، نسخه‌ها، ابزار مدیریت فایروال و خروجی دستورها را بنویس. گزارش اینکه **کار کرد** هم به همان اندازه مفید است.
+
+رفع باگ و پشتیبانی از سیستم‌های بیشتر را می‌توانی به شکل pull request بفرستی. برای نحوه‌ی تست تغییرات، [CONTRIBUTING.md](CONTRIBUTING.md) را ببین.
 
 ## مجوز
 
