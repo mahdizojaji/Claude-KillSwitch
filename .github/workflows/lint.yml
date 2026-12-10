@@ -1,0 +1,17 @@
+name: lint
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax check
+        run: bash -n claude-killswitch.sh
+      - name: ShellCheck (errors only)
+        run: shellcheck --severity=error claude-killswitch.sh
+      - name: Help output
+        run: bash claude-killswitch.sh --help --no-color
