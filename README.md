@@ -210,6 +210,14 @@ sudo bash claude-killswitch.sh --uninstall
   `systemctl --user status claude-anchor.service`, then run the installer again.
 - **Claude cannot connect**: make sure the proxy is running, then run
   `bash claude-killswitch.sh --check`.
+- **A tool works in your own terminal but fails inside Claude with `EOF` or a
+  TLS error** (for example `kubectl` whose kubeconfig sets `tls-server-name`):
+  the tool connects to an IP address but sends a different TLS server name
+  (SNI). With sniffing on, v2rayN, Xray and sing-box replace the destination
+  with that name, and if the name does not resolve the connection is dropped.
+  Turn on **RouteOnly** next to the sniffing option (in Xray config:
+  `"sniffing": {"enabled": true, "routeOnly": true}`). The proxy then uses the
+  name only for routing and connects to the original IP.
 
 ## Contributing
 

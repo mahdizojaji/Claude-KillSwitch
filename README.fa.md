@@ -157,6 +157,7 @@ sudo bash claude-killswitch.sh --uninstall
 - **خطای `this system cannot load the firewall rule`:** اگر تازه کرنل را آپدیت کرده‌ای، اول سیستم را ریبوت کن. در غیر این صورت نسخه‌ی کرنل (5.13 یا بالاتر) و nftables (1.0 یا بالاتر) را بررسی کن.
 - **پیام `The Claude kill switch is not active`:** وضعیت `systemctl status claude-killswitch.service` و `systemctl --user status claude-anchor.service` را ببین و بعد اسکریپت را دوباره اجرا کن.
 - **وصل نشدن Claude:** مطمئن شو پروکسی روشن است و بعد `bash claude-killswitch.sh --check` را اجرا کن.
+- **ابزاری که در ترمینال خودت کار می‌کند ولی داخل Claude با `EOF` یا خطای TLS قطع می‌شود:** مثلاً `kubectl` وقتی در kubeconfig مقدار `tls-server-name` تنظیم شده باشد. این ابزار به یک IP وصل می‌شود ولی اسم دیگری را به عنوان SNI می‌فرستد. وقتی sniffing روشن باشد، v2rayN و Xray و sing-box مقصد را با همین اسم عوض می‌کنند. اگر آن اسم resolve نشود، اتصال قطع می‌شود. گزینه‌ی **RouteOnly** کنار گزینه‌ی sniffing را روشن کن. در تنظیمات Xray معادلش این است: `"sniffing": {"enabled": true, "routeOnly": true}`. با این کار پروکسی اسم را فقط برای routing استفاده می‌کند و به همان IP اصلی وصل می‌شود.
 
 ## مشارکت
 
