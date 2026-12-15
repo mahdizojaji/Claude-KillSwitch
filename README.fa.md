@@ -138,15 +138,12 @@ sudo bash claude-killswitch.sh --uninstall
 | `~/.config/claude-desktop-flags.conf` | فلگ `--proxy-server` برای Claude Desktop |
 | `~/.claude/settings.json` | متغیرهای `HTTP_PROXY` و `HTTPS_PROXY` برای Claude Code، بدون تغییر بقیه‌ی تنظیمات |
 | `~/.zshrc` یا `~/.bashrc` یا تنظیمات fish | alias برای `claude`، بین علامت‌های `# >>> claude-killswitch >>>` |
+| `~/.ssh/config` | یک بلوک `Match exec` در ابتدای فایل که `ssh` را فقط برای پروسه‌های داخل `claude.slice` از پروکسی رد می‌کند |
 
 ## محدودیت‌ها
 
 - **فقط چیزی که داخل slice باشد پوشش داده می‌شود.** مثلاً Claude در مرورگر، یا Claude Code که IDE اجرایش کند، پوشش داده نمی‌شود. دستور `--check` پروسه‌های Claude بیرون از slice را گزارش می‌کند.
-- **هر چیزی که از داخل Claude اجرا شود هم داخل قفل است.** ابزارهایی که `HTTP(S)_PROXY` را نمی‌خوانند، مثل `ssh`، نمی‌توانند وصل شوند. برای `git` با SSH، اتصال SSH را از پروکسی رد کن:
-
-  ```bash
-  GIT_SSH_COMMAND="ssh -o ProxyCommand='socat - PROXY:127.0.0.1:%h:%p,proxyport=10808'" git push
-  ```
+- **هر چیزی که از داخل Claude اجرا شود هم داخل قفل است.** ابزارهایی که `HTTP(S)_PROXY` را نمی‌خوانند نمی‌توانند وصل شوند. استثنا `ssh` است: اسکریپت یک بلوک به `~/.ssh/config` اضافه می‌کند که `ssh` و `scp` و `git` با SSH را از پروکسی رد می‌کند، ولی فقط وقتی داخل `claude.slice` اجرا شوند. ترمینال خودت مثل قبل مستقیم وصل می‌شود. برای این کار یکی از `socat` یا `ncat` یا `nc` نسخه‌ی OpenBSD لازم است و پروکسی باید `http://` باشد.
 
 - **DNS از طریق systemd-resolved** از سوکت محلی resolved رد می‌شود و قانون فایروال آن را نمی‌بیند. این فقط اسم دامنه‌ها را لو می‌دهد، نه خود ترافیک را.
 - **این یک sandbox امنیتی نیست.** هدفش جلوگیری از نشت ناخواسته‌ی ترافیک است. پروسه‌ای که داخل slice است می‌تواند از systemd بخواهد برنامه‌ای را بیرون از slice اجرا کند.

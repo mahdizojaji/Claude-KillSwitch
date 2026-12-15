@@ -184,6 +184,7 @@ sudo bash claude-killswitch.sh --uninstall
 | `~/.config/claude-desktop-flags.conf` | `--proxy-server` for Claude Desktop |
 | `~/.claude/settings.json` | `HTTP_PROXY` and `HTTPS_PROXY` for Claude Code; other keys are kept |
 | `~/.zshrc`, `~/.bashrc` or fish config | `claude` alias, between `# >>> claude-killswitch >>>` markers |
+| `~/.ssh/config` | at the top: a `Match exec` block that sends `ssh` through the proxy, only for processes in `claude.slice` |
 
 ## Limitations
 
@@ -191,9 +192,11 @@ sudo bash claude-killswitch.sh --uninstall
   Claude Code started by an IDE, is not. `--check` reports Claude processes that
   run outside the slice.
 - **Everything started from Claude is covered too.** Tools that ignore
-  `HTTP(S)_PROXY`, such as `ssh`, cannot connect. For `git` over SSH, route SSH
-  through the proxy, for example:
-  `GIT_SSH_COMMAND="ssh -o ProxyCommand='socat - PROXY:127.0.0.1:%h:%p,proxyport=10808'" git push`
+  `HTTP(S)_PROXY` cannot connect. `ssh` is the exception: the script adds a
+  block to `~/.ssh/config` that sends `ssh`, `scp` and `git` over SSH through the
+  proxy, but only when they run inside `claude.slice`; your own terminal keeps
+  connecting directly. This needs `socat`, `ncat` or OpenBSD `nc`, and an
+  `http://` proxy.
 - **DNS through systemd-resolved** goes through resolved's local socket, which
   the rule cannot see. This leaks host names only, not traffic.
 - **It is not a security sandbox.** It stops traffic from leaking by accident.

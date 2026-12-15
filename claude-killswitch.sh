@@ -106,6 +106,7 @@ ${C_BOLD}What it changes:${C_RESET}
   ~/.config/claude-desktop-flags.conf               (--proxy-server)
   ~/.claude/settings.json                           (HTTP_PROXY, HTTPS_PROXY)
   ~/.zshrc, ~/.bashrc or fish config                (claude alias)
+  ~/.ssh/config                                     (ssh through the proxy, inside Claude only)
 
 Requires Linux with systemd, cgroup v2 and nftables, and a logged-in session of
 the user who runs Claude.
@@ -431,6 +432,13 @@ if ((CHECK)); then
     [[ -f $rc ]] && grep -qF "$RC_BEGIN" "$rc" && rc_found=$rc
   done
   if [[ -n $rc_found ]]; then ok "claude alias is in $rc_found"; else meh "no claude alias in the shell files (fine without the CLI)"; fi
+  if command -v ssh >/dev/null; then
+    if in_slice ssh -G github.com 2>/dev/null | grep -qi '^proxycommand '; then
+      ok "ssh inside $SLICE goes through the proxy (~/.ssh/config)"
+    else
+      meh "ssh inside $SLICE has no ProxyCommand, so ssh and git over SSH are blocked there"
+    fi
+  fi
 
   skip "Note: DNS lookups through systemd-resolved are not covered; they reveal host names only."
   echo
@@ -461,7 +469,7 @@ if ((UNINSTALL)); then
 
   [[ -f $WRAPPER ]] && grep -qE "$MARK|claude\.slice|claude-proxy" "$WRAPPER" && remove "$WRAPPER"
 
-  for rc in "$home/.zshrc" "$home/.bashrc" "$home/.config/fish/config.fish"; do
+  for rc in "$home/.zshrc" "$home/.bashrc" "$home/.config/fish/config.fish" "$home/.ssh/config"; do
     if [[ -f $rc ]] && ! cmp -s "$rc" <(rc_without_block "$rc"); then
       rc_without_block "$rc" | put "$rc" "$(stat -c %a "$rc")" "$user:$group"
     fi
@@ -728,6 +736,26 @@ if [[ -z $settings_new ]]; then
   warn "add this to it yourself: \"env\": {\"HTTP_PROXY\": \"$PROXY\", \"HTTPS_PROXY\": \"$PROXY\"}"
 fi
 
+# SSH does not read HTTP(S)_PROXY, so inside the slice it would be blocked.
+# A Match block in ~/.ssh/config sends it through the proxy, but only for
+# processes in the slice; ssh outside Claude is left alone.
+ssh_config="" ssh_proxy_cmd=""
+if command -v ssh >/dev/null; then
+  if [[ $PROXY == https://* ]]; then
+    warn "ssh through an https:// proxy is not supported; ssh and git over SSH will stay blocked inside Claude."
+  elif command -v socat >/dev/null; then
+    ssh_proxy_cmd="$(command -v socat) - PROXY:$proxy_host_bare:%h:%p,proxyport=$proxy_port"
+  elif command -v ncat >/dev/null; then
+    ssh_proxy_cmd="$(command -v ncat) --proxy $proxy_host:$proxy_port --proxy-type http %h %p"
+  elif command -v nc >/dev/null && nc -h 2>&1 | grep -q -- '-X proxy_protocol'; then
+    ssh_proxy_cmd="$(command -v nc) -X connect -x $proxy_host:$proxy_port %h %p"
+  else
+    warn "no socat, ncat or OpenBSD nc found; ssh and git over SSH will stay blocked inside Claude."
+    warn "install socat and run this script again to route them through the proxy."
+  fi
+  [[ -n $ssh_proxy_cmd ]] && ssh_config="$home/.ssh/config"
+fi
+
 # Leftovers from the earlier group-based version of this setup.
 legacy_group=0
 getent group claude-proxy >/dev/null && legacy_group=1
@@ -740,6 +768,7 @@ kv "proxy:" "$PROXY${proxy_ips:+ (allowed addresses: ${proxy_ips[*]})}"
 kv "Claude Desktop:" "${desktop_bin:-skipped}${flags_file:+ (flags file: $flags_file)}"
 kv "Claude CLI:" "${cli_bin:-skipped}${rc_file:+ (alias in $rc_file)}"
 kv "settings.json:" "$([[ -n $settings_new ]] && echo "$settings" || echo skipped)"
+kv "ssh:" "$([[ -n $ssh_config ]] && echo "$ssh_config (through the proxy inside $SLICE only)" || echo skipped)"
 kv "firewall:" "$NFT_FILE, $SERVICE"
 ((legacy_group)) && kv "cleanup:" "remove the old claude-proxy group and sudoers rule"
 
@@ -750,7 +779,7 @@ fi
 
 # ---------------------------------------------------------------- phase 2: apply
 
-info "1/6 Remove leftovers of older versions"
+info "1/7 Remove leftovers of older versions"
 if ((legacy_group)); then
   if ((DRY)); then
     note "would give files of group claude-proxy back to $group and delete the group"
@@ -769,7 +798,7 @@ for rc in "$home/.zshrc" "$home/.bashrc" "$home/.config/fish/config.fish"; do
 done
 remove "/etc/systemd/system/multi-user.target.wants/$SERVICE"
 
-info "2/6 Keep Claude inside $SLICE"
+info "2/7 Keep Claude inside $SLICE"
 put "$unit_dir/$ANCHOR" 644 "$user:$group" <<EOF
 # $MARK
 [Unit]
@@ -799,7 +828,7 @@ run as_user systemctl --user daemon-reload
 run as_user systemctl --user enable "$ANCHOR"
 run as_user systemctl --user restart "$ANCHOR"
 
-info "3/6 Firewall rule"
+info "3/7 Firewall rule"
 nft_rules | put "$NFT_FILE" 644 root:root
 
 put "$SYS_UNIT" 644 root:root <<EOF
@@ -826,7 +855,7 @@ run systemctl daemon-reload
 run systemctl reenable "$SERVICE"
 run systemctl restart "$SERVICE"
 
-info "4/6 Claude Desktop"
+info "4/7 Claude Desktop"
 if [[ -z $desktop_bin ]]; then
   skip "skipped"
 else
@@ -857,7 +886,7 @@ EOF
   fi
 fi
 
-info "5/6 Claude Code settings"
+info "5/7 Claude Code settings"
 if [[ -n $settings_new ]]; then
   mode=600
   [[ -f $settings ]] && mode=$(stat -L -c %a "$settings")
@@ -866,7 +895,7 @@ else
   skip "skipped"
 fi
 
-info "6/6 claude alias"
+info "6/7 claude alias"
 if [[ -n $cli_bin && -n $rc_file ]]; then
   # By name, so the shell's PATH (and version managers) pick the binary; a path
   # typed in by hand is kept as it is.
@@ -881,6 +910,26 @@ if [[ -n $cli_bin && -n $rc_file ]]; then
     rc_without_block "$rc_file"
     printf '%s\n%s\n%s\n' "$RC_BEGIN" "$alias_line" "$RC_END"
   } | put "$rc_file" "$(stat -c %a "$rc_file")" "$user:$group"
+else
+  skip "skipped"
+fi
+
+info "7/7 ssh through the proxy"
+if [[ -n $ssh_config ]]; then
+  if [[ ! -d $home/.ssh ]]; then
+    if ((DRY)); then action "would create" "$home/.ssh"; else as_user install -d -m 700 "$home/.ssh"; fi
+  fi
+  ssh_mode=600
+  [[ -f $ssh_config ]] && ssh_mode=$(stat -L -c %a "$ssh_config")
+  # At the top: for each option ssh uses the first value it finds.
+  {
+    printf '%s\n' "$RC_BEGIN" \
+      "# ssh started inside $SLICE (by Claude) goes through the proxy; elsewhere unchanged." \
+      'Match exec "grep -qs /'"$SLICE"'/ /proc/self/cgroup"' \
+      "    ProxyCommand $ssh_proxy_cmd" \
+      "$RC_END" ""
+    rc_without_block "$ssh_config"
+  } | put "$ssh_config" "$ssh_mode" "$user:$group"
 else
   skip "skipped"
 fi
